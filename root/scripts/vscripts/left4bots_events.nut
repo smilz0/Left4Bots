@@ -1125,6 +1125,42 @@ Msg("Including left4bots_events...\n");
 		Left4Bots.AllowSecondaryWeaponSwitch(player, true);
 }
 
+// Custom Enemy Base: https://steamcommunity.com/sharedfiles/filedetails/?id=3830249944
+::Left4Bots.Events.OnScriptEvent_custom_enemy_spawn <- function (params)
+{
+	if (!("entityid" in params))
+		return;
+	
+	local id = params["entityid"];
+	local enemy = EntIndexToHScript(params["entityid"]);
+	
+	if (!enemy || !enemy.IsValid())
+		return;
+	
+	local name = ("monsterid" in params) ? params["monsterid"] : "unknown";
+	Left4Bots.Logger.Debug("OnScriptEvent_custom_enemy_spawn - custom enemy \"" + name + "\" spawned");
+	
+	::Left4Bots.CustomEnemies[id] <- enemy;
+	
+	Left4Bots.Logger.Debug("Active custom enemies: " + ::Left4Bots.CustomEnemies.len());
+}
+
+::Left4Bots.Events.OnScriptEvent_custom_enemy_death <- function (params) // entityid, monsterid, attackerid, headshot
+{
+	if (!("entityid" in params))
+		return;
+	
+	local id = params["entityid"];
+	if (id in ::Left4Bots.CustomEnemies)
+	{
+		delete ::Left4Bots.CustomEnemies[id];
+		
+		local name = ("monsterid" in params) ? params["monsterid"] : "unknown";
+		Left4Bots.Logger.Debug("OnScriptEvent_custom_enemy_death - custom enemy \"" + name + "\" death");
+		Left4Bots.Logger.Debug("Active custom enemies: " + ::Left4Bots.CustomEnemies.len());
+	}
+}
+
 // -----
 
 ::Left4Bots.OnPostPlayerSpawn <- function (player, userid)
