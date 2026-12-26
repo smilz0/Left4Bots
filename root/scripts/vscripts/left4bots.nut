@@ -62,6 +62,7 @@ IncludeScript("left4bots_requirements");
 	Specials = {}		// Idem ^
 	Tanks = {}			// ^
 	Witches = {}		// Guess what? ^
+	CustomEnemies = {}	// Custom Enemy
 	L4D1Survivors = {}	// Used to store the extra L4D1 bots when handle_l4d1_survivors = 1
 	SurvivorFlow = {}
 	ModeStarted = false
@@ -998,6 +999,34 @@ IncludeScript("left4bots_settings");
 		if (ret && (Settings.manual_attack_wandering || IsInfectedAngry(ret)) && !IsRiotPolice(ret, orig) && Left4Utils.CanTraceTo(bot, ret, tracemask_others))
 		{
 			return { ent = ret, head = ret_data[0] <= Settings.manual_attack_common_head_radius };
+		}
+	}
+	
+	// Custom Enemy
+	ret_array.clear();
+	
+	foreach (ent in CustomEnemies)
+	{
+		if (ent.IsValid())
+		{
+			local dist = (ent.GetOrigin() - orig).Length();
+			if (dist < newRadius)
+			{
+				ret_array.append([dist, ent]);
+			}
+		}
+	}
+	
+	ret_array.sort(function (a, b) {return a[0] - b[0]});
+	
+	foreach (ret_data in ret_array)
+	{
+		local ret = ret_data[1];
+		
+		if (ret && (Settings.manual_attack_wandering || IsCustomEnemyAngry(ret)) && Left4Utils.CanTraceTo(bot, ret, tracemask_others))
+		{
+			// custom enemy models might use different bones, so let’s keep things simple
+			return { ent = ret.GetCenter(), head = false };
 		}
 	}
 	
@@ -3900,6 +3929,18 @@ Support vanilla weapon preference.
 	return false;
 }
 
+// Custom Enemy
+::Left4Bots.IsCustomEnemyAngry <- function (enemy)
+{
+	local scope = enemy.GetScriptScope();
+	if ("_Roam" in scope && scope._Roam == true)
+	{
+		if (("_HasTarget" in scope && !scope._HasTarget) && ("_RoamAwake" in scope && !scope._RoamAwake))
+			return false;
+	}
+	return true;
+}
+
 // Helps update the COMMANDS.md file on the github repo
 ::Left4Bots.PrintCommandsMarkdown <- function ()
 {
@@ -3970,7 +4011,7 @@ catch(exception)
 	error("[L4B][ERROR] Exception in left4bots_afterload.nut: " + exception + "\n");
 }
 
-__CollectEventCallbacks(::Left4Bots.Events, "OnGameEvent_", "GameEventCallbacks", RegisterScriptGameEventListener);
-__CollectEventCallbacks(::Left4Bots.Automation.Events, "OnGameEvent_", "GameEventCallbacks", RegisterScriptGameEventListener);
+__CollectGameEventCallbacks(::Left4Bots.Events);
+__CollectGameEventCallbacks(::Left4Bots.Automation.Events);
 
 ::Left4Bots.Initialize();
